@@ -7,10 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		43879D10457BE8007756AC00 /* Pods_NeonGrid.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E3B60E97B29D7B5D02ED7F40 /* Pods_NeonGrid.framework */; };
 		43A7F3C876EF753053398686 /* heart.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA1741536D506388D3774C76 /* heart.wav */; };
 		615ABE46C9DCA1D27B0E0A3D /* explosion.wav in Resources */ = {isa = PBXBuildFile; fileRef = A6DC5311C12037AD63741922 /* explosion.wav */; };
 		6B098C5B47527FABE461C38F /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 082D849ACAEB2CE6DFF5E80C /* ContentView.swift */; };
+		73E5B99DCAD23953C273F97E /* Pods_NeonGrid.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A04F28E14F572108917F4F35 /* Pods_NeonGrid.framework */; };
 		7AB01A1D9A1CAB34171FF9CD /* GameViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B110FFFF04EB6297D0F99C78 /* GameViews.swift */; };
 		7C649968A9CB76FC75133D1E /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2DE4675CCC4CC17B93BB9A6 /* Localization.swift */; };
 		7D42DE923D6812CE71DCB2C6 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = B13573710DD223D792CE2B07 /* InfoPlist.strings */; };
@@ -36,14 +36,15 @@
 		1639116F73075D0F8F5C559E /* freeze.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = freeze.wav; sourceTree = "<group>"; };
 		176274D41E69077699F54A7A /* error.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = error.wav; sourceTree = "<group>"; };
 		23EB9F93FE5C45C3C5F61458 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		3B9A33A1855790A98F44F31F /* Pods-NeonGrid.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-NeonGrid.release.xcconfig"; path = "Target Support Files/Pods-NeonGrid/Pods-NeonGrid.release.xcconfig"; sourceTree = "<group>"; };
 		3C3DA8D6A84F4422B6BF2D10 /* GridViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridViews.swift; sourceTree = "<group>"; };
 		41A3184C33E903737A4B2ED9 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		57DCFE6DA5C81AD3385F6BD8 /* Pods-NeonGrid.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-NeonGrid.release.xcconfig"; path = "Target Support Files/Pods-NeonGrid/Pods-NeonGrid.release.xcconfig"; sourceTree = "<group>"; };
 		62EA062CCA4168B3210519FC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		667DF800923230A6AE293B4F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		6A9C7548E7B6A6191DDFD4AD /* Pods-NeonGrid.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-NeonGrid.debug.xcconfig"; path = "Target Support Files/Pods-NeonGrid/Pods-NeonGrid.debug.xcconfig"; sourceTree = "<group>"; };
 		75C1A384C378B6FC6C27BD37 /* AdMobManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdMobManager.swift; sourceTree = "<group>"; };
+		7A54D2181FBEB1C90EECE3D5 /* Pods-NeonGrid.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-NeonGrid.debug.xcconfig"; path = "Target Support Files/Pods-NeonGrid/Pods-NeonGrid.debug.xcconfig"; sourceTree = "<group>"; };
 		81FC72B02BF9043D1DCF69D8 /* background_music.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = background_music.mp3; sourceTree = "<group>"; };
+		A04F28E14F572108917F4F35 /* Pods_NeonGrid.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_NeonGrid.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		A66CC4810B3BC0C9D4F74E8B /* GameEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameEngine.swift; sourceTree = "<group>"; };
 		A6DC5311C12037AD63741922 /* explosion.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = explosion.wav; sourceTree = "<group>"; };
 		AA1741536D506388D3774C76 /* heart.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = heart.wav; sourceTree = "<group>"; };
@@ -52,30 +53,21 @@
 		B110FFFF04EB6297D0F99C78 /* GameViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameViews.swift; sourceTree = "<group>"; };
 		C2DE4675CCC4CC17B93BB9A6 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		C77E612B0A95F487FCC69FFB /* tap.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tap.wav; sourceTree = "<group>"; };
-		E3B60E97B29D7B5D02ED7F40 /* Pods_NeonGrid.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_NeonGrid.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		FAD5030B07FDC99B2AAF6FC4 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		0941EE56B7B8996742E91686 /* Frameworks */ = {
+		EBC094D0074F78E4CF81712F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				43879D10457BE8007756AC00 /* Pods_NeonGrid.framework in Frameworks */,
+				73E5B99DCAD23953C273F97E /* Pods_NeonGrid.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		25AA976D8136A6D368E11A0E /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				E3B60E97B29D7B5D02ED7F40 /* Pods_NeonGrid.framework */,
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
-		};
 		42CEFF23B37ED3377B87D258 /* NeonGridGame */ = {
 			isa = PBXGroup;
 			children = (
@@ -96,16 +88,6 @@
 			path = NeonGridGame;
 			sourceTree = "<group>";
 		};
-		86259EB43E32370DA0229B76 /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				6A9C7548E7B6A6191DDFD4AD /* Pods-NeonGrid.debug.xcconfig */,
-				3B9A33A1855790A98F44F31F /* Pods-NeonGrid.release.xcconfig */,
-			);
-			name = Pods;
-			path = Pods;
-			sourceTree = "<group>";
-		};
 		88EA4F0D2F70BFCF8413CE23 /* Sounds */ = {
 			isa = PBXGroup;
 			children = (
@@ -120,6 +102,14 @@
 			path = Sounds;
 			sourceTree = "<group>";
 		};
+		9201FA95364D40E0E1153DC2 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				A04F28E14F572108917F4F35 /* Pods_NeonGrid.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		B149DF8AEB4BF3BD9D1E8731 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -128,13 +118,23 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		CE9560B2E4868F62D55CC0C5 /* Pods */ = {
+			isa = PBXGroup;
+			children = (
+				7A54D2181FBEB1C90EECE3D5 /* Pods-NeonGrid.debug.xcconfig */,
+				57DCFE6DA5C81AD3385F6BD8 /* Pods-NeonGrid.release.xcconfig */,
+			);
+			name = Pods;
+			path = Pods;
+			sourceTree = "<group>";
+		};
 		F8D44D0938D5BE538555299C = {
 			isa = PBXGroup;
 			children = (
 				42CEFF23B37ED3377B87D258 /* NeonGridGame */,
 				B149DF8AEB4BF3BD9D1E8731 /* Products */,
-				86259EB43E32370DA0229B76 /* Pods */,
-				25AA976D8136A6D368E11A0E /* Frameworks */,
+				CE9560B2E4868F62D55CC0C5 /* Pods */,
+				9201FA95364D40E0E1153DC2 /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -145,11 +145,11 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 14B82997CF2053A3AAAB5223 /* Build configuration list for PBXNativeTarget "NeonGrid" */;
 			buildPhases = (
-				0FFD82C79D16A7763EA65136 /* [CP] Check Pods Manifest.lock */,
+				0450385A33B40758C1F9935D /* [CP] Check Pods Manifest.lock */,
 				2ADDA3B021D89753C55F1EF6 /* Sources */,
 				0BE2FF1F54B1A201496E5E4A /* Resources */,
-				0941EE56B7B8996742E91686 /* Frameworks */,
-				999E33C70EE228FA0F62230E /* [CP] Copy Pods Resources */,
+				EBC094D0074F78E4CF81712F /* Frameworks */,
+				8499405EA41665BD37C698B0 /* [CP] Copy Pods Resources */,
 			);
 			buildRules = (
 			);
@@ -218,7 +218,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		0FFD82C79D16A7763EA65136 /* [CP] Check Pods Manifest.lock */ = {
+		0450385A33B40758C1F9935D /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -240,7 +240,7 @@
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
 		};
-		999E33C70EE228FA0F62230E /* [CP] Copy Pods Resources */ = {
+		8499405EA41665BD37C698B0 /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -293,7 +293,7 @@
 /* Begin XCBuildConfiguration section */
 		26A1D4D690DA9919520CEAA3 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 3B9A33A1855790A98F44F31F /* Pods-NeonGrid.release.xcconfig */;
+			baseConfigurationReference = 57DCFE6DA5C81AD3385F6BD8 /* Pods-NeonGrid.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
@@ -310,7 +310,7 @@
 				PRODUCT_NAME = NeonGrid;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -439,7 +439,7 @@
 		};
 		DE34D1668B049F634B36B804 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 6A9C7548E7B6A6191DDFD4AD /* Pods-NeonGrid.debug.xcconfig */;
+			baseConfigurationReference = 7A54D2181FBEB1C90EECE3D5 /* Pods-NeonGrid.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
@@ -456,7 +456,7 @@
 				PRODUCT_NAME = NeonGrid;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};

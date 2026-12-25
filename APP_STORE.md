@@ -142,5 +142,4 @@ Ads are served by Google AdMob. In the EEA/UK a Google UMP consent form is shown
 ## Captures d'écran à fournir
 
 - iPhone 6,9" (1320 × 2868 ou 1290 × 2796) : 3 à 10 captures — menu, partie 4×4, partie 10×10 avec motifs, fin de niveau, meilleurs scores.
-- iPad 13" (2064 × 2752) : obligatoires car l'app est universelle (`TARGETED_DEVICE_FAMILY = 1,2`).
-  Pour s'en passer, passer l'app en iPhone uniquement (`TARGETED_DEVICE_FAMILY: "1"` dans `project.yml`).
+L'app est en iPhone uniquement (`TARGETED_DEVICE_FAMILY: "1"`) : pas de captures iPad à fournir.

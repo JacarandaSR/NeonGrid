@@ -476,3 +476,53 @@ final class GameEngine: ObservableObject {
         Haptics.error()
     }
 }
+
+// MARK: - App Store screenshots
+
+extension GameEngine {
+    /// Sets a frozen board for `ScreenshotMode`; the clock never starts.
+    func applyScreenshotScene(_ scene: ScreenshotMode.Scene) {
+        guard let level = scene.level else { return }
+        stopClock()
+        self.level = level
+        isPaused = false
+        freezeRemaining = 0
+        let n = GameRules.gridSize(for: level)
+        func at(_ row: Int, _ col: Int) -> Int { row * n + col }
+
+        switch scene {
+        case .game4:
+            score = 107; lives = 3; tilesRemaining = 13; timeRemaining = 38
+            cells = [at(0, 1): .green, at(1, 2): .green, at(2, 3): .green, at(2, 0): .violet,
+                     at(3, 2): .red, at(0, 3): .heart]
+            phase = .playing
+        case .game6:
+            score = 711; lives = 4; tilesRemaining = 9; timeRemaining = 24
+            cells = [at(0, 0): .green, at(1, 4): .green, at(2, 2): .green, at(4, 1): .green, at(5, 5): .green,
+                     at(0, 3): .violet, at(3, 5): .violet, at(1, 1): .red, at(3, 3): .red, at(5, 0): .red,
+                     at(2, 5): .freeze, at(4, 3): .explosion]
+            phase = .playing
+        case .game10:
+            score = 1644; lives = 2; tilesRemaining = 6; timeRemaining = 12
+            var board: [Int: CellState] = [:]
+            for i in 0..<n { board[at(i, i)] = .patternRed }       // moving diagonal
+            for col in 0..<n where col != 6 { board[at(6, col)] = .patternRed } // moving row
+            for (r, c) in [(0, 4), (1, 8), (2, 1), (3, 6), (4, 9), (5, 2), (7, 3), (8, 7), (9, 0), (9, 5)] {
+                board[at(r, c)] = .green
+            }
+            for (r, c) in [(1, 5), (4, 0), (8, 4)] { board[at(r, c)] = .violet }
+            board[at(2, 7)] = .red
+            board[at(7, 8)] = .skull
+            board[at(5, 7)] = .heart
+            cells = board
+            phase = .playing
+        case .levelComplete:
+            score = 300; lives = 3; tilesRemaining = 0; timeRemaining = 17
+            reactionSamples = [512]
+            cells = [at(0, 2): .green, at(1, 0): .red, at(3, 1): .violet]
+            phase = .levelComplete
+        case .menu, .highScores:
+            break
+        }
+    }
+}

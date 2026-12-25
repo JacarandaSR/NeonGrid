@@ -193,7 +193,10 @@ struct MenuView: View {
             }
         }
         .navigationBarHidden(true)
-        .onAppear { AdMobManager.shared.gatherConsentAndStart() }
+        .onAppear {
+            AdMobManager.shared.gatherConsentAndStart()
+            openScreenshotSceneIfNeeded()
+        }
         .fullScreenCover(item: $activeGame) { game in
             ContentView(launch: game) { activeGame = nil }
         }
@@ -233,9 +236,19 @@ struct MenuView: View {
         }
     }
 
+    /// Opens the scene requested by `ScreenshotMode`, once.
+    private func openScreenshotSceneIfNeeded() {
+        guard let scene = ScreenshotMode.scene, activeGame == nil, !showHighScores else { return }
+        if scene == .highScores {
+            showHighScores = true
+        } else if let level = scene.level {
+            activeGame = GameLaunch(mode: .new(level: level))
+        }
+    }
+
     private var isDebug: Bool {
         #if DEBUG
-        return true
+        return !ScreenshotMode.isActive
         #else
         return false
         #endif

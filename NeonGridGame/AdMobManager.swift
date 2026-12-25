@@ -58,7 +58,7 @@ final class AdMobManager: NSObject, ObservableObject {
     /// Call once the first screen is visible. Shows the GDPR form when required,
     /// then the iOS tracking prompt, then starts the SDK.
     func gatherConsentAndStart() {
-        guard !didGatherConsent else { return }
+        guard !didGatherConsent, !ScreenshotMode.isActive else { return }
         didGatherConsent = true
 
         let parameters = RequestParameters()

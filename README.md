@@ -56,7 +56,9 @@ sauvegarde ; un game over l'efface. Lancer une nouvelle partie alors qu'une sauv
    mots-clés, catégorie Jeux › Arcade, URL de confidentialité : https://jacarandasr.github.io/NeonGrid/privacy.html), les étiquettes de confidentialité
    (AdMob collecte : identifiant de l'appareil, données publicitaires, données d'utilisation, diagnostics,
    utilisées pour le suivi) et l'âge (pubs tierces).
-6. **Captures d'écran** : iPhone 6,9" uniquement (l'app est en iPhone seulement).
+6. **Captures d'écran** : iPhone 6,9" uniquement (l'app est en iPhone seulement). `./scripts/screenshots.sh`
+   les génère en FR et EN (1320 × 2868) dans `AppStoreScreenshots/`, via un mode capture réservé au Debug
+   (`-NGScreenshot <scène>` : sans pub, plateaux figés, scores fictifs).
 7. **Archive** : Xcode › Product › Archive (schéma NeonGrid, appareil « Any iOS Device »), puis
    Distribute App › App Store Connect. Incrémentez `CURRENT_PROJECT_VERSION` dans `project.yml` à chaque envoi.
 

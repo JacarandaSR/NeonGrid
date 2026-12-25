@@ -99,6 +99,11 @@ struct ContentView: View {
         guard !hasStarted else { return }
         hasStarted = true
 
+        if let scene = ScreenshotMode.scene {
+            engine.applyScreenshotScene(scene)
+            return
+        }
+
         switch launch.mode {
         case .new(let level):
             engine.startNewRun(at: level)

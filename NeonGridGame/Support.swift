@@ -273,3 +273,58 @@ extension UIApplication {
         return top
     }
 }
+
+// =====================================================
+// MARK: - App Store screenshots
+// =====================================================
+
+/// Launch with `-NGScreenshot <scene>` (Debug builds only) to open a frozen, ad-free
+/// scene for App Store screenshots. See `scripts/screenshots.sh`.
+enum ScreenshotMode {
+    enum Scene: String, CaseIterable {
+        case menu, game4, game6, game10, levelComplete, highScores
+
+        /// Level shown by game scenes, nil for menu screens.
+        var level: Int? {
+            switch self {
+            case .game4: return 4
+            case .game6: return 24
+            case .game10: return 55
+            case .levelComplete: return 10
+            case .menu, .highScores: return nil
+            }
+        }
+    }
+
+    static let scene: Scene? = {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        guard let index = args.firstIndex(of: "-NGScreenshot"), index + 1 < args.count else { return nil }
+        return Scene(rawValue: args[index + 1])
+        #else
+        return nil
+        #endif
+    }()
+
+    static var isActive: Bool { scene != nil }
+
+    /// Plausible local data: a few high scores, no saved game, no tutorial.
+    static func prepareData() {
+        guard isActive else { return }
+        let scores = [
+            HighScore(score: 1712, level: 58, reactionTime: 386),
+            HighScore(score: 1238, level: 42, reactionTime: 418),
+            HighScore(score: 947, level: 32, reactionTime: 451),
+            HighScore(score: 711, level: 24, reactionTime: 494),
+            HighScore(score: 284, level: 10, reactionTime: 537),
+        ]
+        let defaults = UserDefaults.standard
+        if let data = try? JSONEncoder().encode(scores), let json = String(data: data, encoding: .utf8) {
+            defaults.set(json, forKey: StorageKey.highScores)
+        }
+        defaults.set(58, forKey: StorageKey.maxLevelReached)
+        defaults.set(true, forKey: StorageKey.hideTutorial)
+        defaults.set(false, forKey: StorageKey.crossMode)
+        GameStore.clearSavedGame()
+    }
+}

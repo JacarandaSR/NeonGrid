@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         // Warm up the audio players so the first tap has no delay.
         _ = SoundManager.shared
+        ScreenshotMode.prepareData()
         return true
     }
 

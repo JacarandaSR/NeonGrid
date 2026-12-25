@@ -41,10 +41,10 @@ sauvegarde ; un game over l'efface. Lancer une nouvelle partie alors qu'une sauv
 
 ## Avant de publier sur l'App Store
 
-1. **IDs AdMob** : dans [AdMob](https://admob.google.com), créez une bannière et un interstitiel pour l'app
-   `ca-app-pub-3074071540582260~7607278884`, puis remplacez les `XXXXXXXXXX` de `NGBannerAdUnitID` et
-   `NGInterstitialAdUnitID` dans `NeonGridGame/Info.plist`. Tant qu'ils ne sont pas renseignés, la build Release
-   affiche des pubs de test (aucun revenu).
+1. **IDs AdMob** : configurés dans `NeonGridGame/Info.plist` (`NGBannerAdUnitID` = bannière « Banniere Jeu »,
+   `NGInterstitialAdUnitID` = « Interstitiel », app `ca-app-pub-3074071540582260~7607278884`). L'app est en
+   « Examen requis / diffusion limitée » dans AdMob tant qu'elle n'est pas associée à sa fiche App Store :
+   faites-le dans AdMob › Applications › Ajouter un magasin, une fois l'app publiée.
 2. **Message RGPD** : dans AdMob › Confidentialité et messages, créez et publiez un message RGPD (et si vous le
    souhaitez un message IDFA) pour l'app. Sans lui, le formulaire de consentement ne s'affiche pas en Europe.
 3. **app-ads.txt** : publiez le fichier app-ads.txt fourni par AdMob sur le site indiqué dans la fiche App Store.

@@ -70,12 +70,12 @@ final class AdMobManager: NSObject, ObservableObject {
                 return
             }
             DispatchQueue.main.async {
-                ConsentForm.loadAndPresentIfRequired(from: UIApplication.shared.topViewController) { [weak self] formError in
+                ConsentForm.loadAndPresentIfRequired(from: UIApplication.shared.topViewController) { formError in
                     if let formError = formError {
-                        self?.log("Consent form error: \(formError.localizedDescription)")
+                        self.log("Consent form error: \(formError.localizedDescription)")
                     }
-                    self?.requestTrackingAuthorization {
-                        self?.startSDKIfAllowed()
+                    self.requestTrackingAuthorization {
+                        self.startSDKIfAllowed()
                     }
                 }
             }
@@ -104,8 +104,9 @@ final class AdMobManager: NSObject, ObservableObject {
             self.privacyOptionsRequired = info.privacyOptionsRequirementStatus == .required
             guard info.canRequestAds, !self.didStartSDK else { return }
             self.didStartSDK = true
-            MobileAds.shared.start { [weak self] _ in
-                DispatchQueue.main.async { self?.loadInterstitial() }
+            // The manager is a process-wide singleton, so a strong capture is fine.
+            MobileAds.shared.start { _ in
+                DispatchQueue.main.async { self.loadInterstitial() }
             }
         }
     }

@@ -45,14 +45,15 @@ sauvegarde ; un game over l'efface. Lancer une nouvelle partie alors qu'une sauv
    `NGInterstitialAdUnitID` = « Interstitiel », app `ca-app-pub-3074071540582260~7607278884`). L'app est en
    « Examen requis / diffusion limitée » dans AdMob tant qu'elle n'est pas associée à sa fiche App Store :
    faites-le dans AdMob › Applications › Ajouter un magasin, une fois l'app publiée.
-2. **Message RGPD** : dans AdMob › Confidentialité et messages, créez et publiez un message RGPD (et si vous le
-   souhaitez un message IDFA) pour l'app. Sans lui, le formulaire de consentement ne s'affiche pas en Europe.
+2. **Message RGPD** : publié dans AdMob › Confidentialité et messages (EN par défaut + FR/ES, bouton
+   « Ne pas consentir » activé). Politique de confidentialité : https://jacarandasr.github.io/NeonGrid/privacy.html
+   (source : `docs/privacy.html`, servie par GitHub Pages).
 3. **app-ads.txt** : publiez le fichier app-ads.txt fourni par AdMob sur le site indiqué dans la fiche App Store.
 4. **SKAdNetwork** : `Info.plist` contient l'identifiant Google (`cstr6suwn9`). Ajoutez la liste complète des
    partenaires depuis la [doc Google](https://developers.google.com/admob/ios/quick-start#update_your_infoplist)
    si vous activez la médiation.
 5. **App Store Connect** : créez l'app (bundle `com.neongrid.game`), remplissez la fiche (description,
-   mots-clés, catégorie Jeux › Arcade, URL de confidentialité obligatoire), les étiquettes de confidentialité
+   mots-clés, catégorie Jeux › Arcade, URL de confidentialité : https://jacarandasr.github.io/NeonGrid/privacy.html), les étiquettes de confidentialité
    (AdMob collecte : identifiant de l'appareil, données publicitaires, données d'utilisation, diagnostics,
    utilisées pour le suivi) et l'âge (pubs tierces).
 6. **Captures d'écran** : iPhone 6,9" obligatoire, et iPad 13" puisque l'app est universelle.

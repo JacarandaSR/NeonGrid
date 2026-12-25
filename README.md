@@ -48,7 +48,9 @@ sauvegarde ; un game over l'efface. Lancer une nouvelle partie alors qu'une sauv
 2. **Message RGPD** : publié dans AdMob › Confidentialité et messages (EN par défaut + FR/ES, bouton
    « Ne pas consentir » activé). Politique de confidentialité : https://jacarandasr.github.io/NeonGrid/privacy.html
    (source : `docs/privacy.html`, servie par GitHub Pages).
-3. **app-ads.txt** : publiez le fichier app-ads.txt fourni par AdMob sur le site indiqué dans la fiche App Store.
+3. **app-ads.txt** : copie de référence dans `docs/app-ads.txt`. AdMob ne le lit qu'à la racine du domaine,
+   https://jacarandasr.github.io/app-ads.txt : publiez-le à la racine du dépôt public `JacarandaSR.github.io`
+   (servi par GitHub Pages), pas sous `/NeonGrid/`.
 4. **SKAdNetwork** : `Info.plist` contient l'identifiant Google (`cstr6suwn9`). Ajoutez la liste complète des
    partenaires depuis la [doc Google](https://developers.google.com/admob/ios/quick-start#update_your_infoplist)
    si vous activez la médiation.

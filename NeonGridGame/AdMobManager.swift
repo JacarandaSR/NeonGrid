@@ -2,195 +2,224 @@
 //  AdMobManager.swift
 //  NeonGrid
 //
-//  AdMob Integration Manager
-//  Handles Interstitial and Banner Ads
+//  Google Mobile Ads (v13) + User Messaging Platform consent (GDPR) + ATT.
 //
 
 import Foundation
-import GoogleMobileAds
 import UIKit
 import SwiftUI
+import GoogleMobileAds
+import UserMessagingPlatform
+import AppTrackingTransparency
 
-// MARK: - AdMob Manager
-
-class AdMobManager: NSObject, ObservableObject {
+final class AdMobManager: NSObject, ObservableObject {
     static let shared = AdMobManager()
 
-    // IMPORTANT: Replace with your actual Ad Unit IDs from AdMob dashboard
-    // These are test IDs - MUST be replaced before production
-    private let bannerAdUnitID = "ca-app-pub-3940256099942544/2934735716" // Test Banner ID
-    private let interstitialAdUnitID = "ca-app-pub-3940256099942544/4411468910" // Test Interstitial ID
+    // MARK: Ad unit IDs
 
-    // Production IDs (à remplacer par vos véritables IDs)
-    // private let bannerAdUnitID = "ca-app-pub-3074071540582260/XXXXX" // Your Banner ID
-    // private let interstitialAdUnitID = "ca-app-pub-3074071540582260/XXXXX" // Your Interstitial ID
+    // Google's sample IDs: always used in Debug builds so you never click your own ads.
+    private static let testBannerID = "ca-app-pub-3940256099942544/2934735716"
+    private static let testInterstitialID = "ca-app-pub-3940256099942544/4411468910"
 
-    @Published var interstitialAd: GADInterstitialAd?
-    @Published var isInterstitialReady = false
+    // Production IDs are read from Info.plist (NGBannerAdUnitID / NGInterstitialAdUnitID).
+    // Until they are filled in, Release builds keep using the test IDs.
+    private static func unitID(infoKey: String, fallback: String) -> String {
+        #if DEBUG
+        return fallback
+        #else
+        guard let value = Bundle.main.object(forInfoDictionaryKey: infoKey) as? String,
+              value.hasPrefix("ca-app-pub-"), !value.contains("XXXX") else { return fallback }
+        return value
+        #endif
+    }
 
+    private let bannerAdUnitID = AdMobManager.unitID(infoKey: "NGBannerAdUnitID", fallback: testBannerID)
+    private let interstitialAdUnitID = AdMobManager.unitID(infoKey: "NGInterstitialAdUnitID", fallback: testInterstitialID)
+
+    // MARK: State
+
+    @Published private(set) var canRequestAds = false
+    @Published private(set) var privacyOptionsRequired = false
+
+    private var interstitialAd: InterstitialAd?
+    private var isLoadingInterstitial = false
+    private var didStartSDK = false
+    private var didGatherConsent = false
     private var lastInterstitialShow: Date?
-    private let minimumInterstitialInterval: TimeInterval = 30 // 30 seconds minimum between ads
-
-    // Store completion handler to call when ad is dismissed
+    private let minimumInterstitialInterval: TimeInterval = 90
     private var adDismissalCompletion: (() -> Void)?
 
     private override init() {
         super.init()
     }
 
-    // MARK: - Initialize AdMob
+    // MARK: - Consent + start
 
-    func initializeAdMob() {
-        GADMobileAds.sharedInstance().start { status in
-            print("✅ AdMob initialized successfully")
-            print("Adapter statuses: \(status.adapterStatusesByClassName)")
+    /// Call once the first screen is visible. Shows the GDPR form when required,
+    /// then the iOS tracking prompt, then starts the SDK.
+    func gatherConsentAndStart() {
+        guard !didGatherConsent else { return }
+        didGatherConsent = true
 
-            // Preload first interstitial
-            self.loadInterstitial()
-        }
-    }
-
-    // MARK: - Interstitial Ads
-
-    func loadInterstitial() {
-        let request = GADRequest()
-
-        GADInterstitialAd.load(
-            withAdUnitID: interstitialAdUnitID,
-            request: request
-        ) { [weak self] ad, error in
+        let parameters = RequestParameters()
+        ConsentInformation.shared.requestConsentInfoUpdate(with: parameters) { [weak self] error in
+            guard let self = self else { return }
             if let error = error {
-                print("❌ Failed to load interstitial ad: \(error.localizedDescription)")
-                self?.isInterstitialReady = false
-
-                // Retry after 30 seconds
-                DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
-                    self?.loadInterstitial()
-                }
+                self.log("Consent info error: \(error.localizedDescription)")
+                self.startSDKIfAllowed()
                 return
             }
+            DispatchQueue.main.async {
+                ConsentForm.loadAndPresentIfRequired(from: UIApplication.shared.topViewController) { [weak self] formError in
+                    if let formError = formError {
+                        self?.log("Consent form error: \(formError.localizedDescription)")
+                    }
+                    self?.requestTrackingAuthorization {
+                        self?.startSDKIfAllowed()
+                    }
+                }
+            }
+        }
+        // Consent from a previous launch lets ads start right away.
+        startSDKIfAllowed()
+    }
 
-            print("✅ Interstitial ad loaded successfully")
-            self?.interstitialAd = ad
-            self?.isInterstitialReady = true
-            self?.interstitialAd?.fullScreenContentDelegate = self
+    private func requestTrackingAuthorization(then completion: @escaping () -> Void) {
+        guard #available(iOS 14, *), ATTrackingManager.trackingAuthorizationStatus == .notDetermined else {
+            completion()
+            return
+        }
+        // The prompt only appears while the app is active; a short delay lets the consent form finish dismissing.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            ATTrackingManager.requestTrackingAuthorization { _ in
+                DispatchQueue.main.async { completion() }
+            }
         }
     }
 
-    func showInterstitial(from viewController: UIViewController?, completion: (() -> Void)? = nil) {
-        // Check if enough time has passed since last ad
-        if let lastShow = lastInterstitialShow,
-           Date().timeIntervalSince(lastShow) < minimumInterstitialInterval {
-            print("⚠️ Interstitial ad shown too recently, skipping")
-            completion?()
+    private func startSDKIfAllowed() {
+        DispatchQueue.main.async {
+            let info = ConsentInformation.shared
+            self.canRequestAds = info.canRequestAds
+            self.privacyOptionsRequired = info.privacyOptionsRequirementStatus == .required
+            guard info.canRequestAds, !self.didStartSDK else { return }
+            self.didStartSDK = true
+            MobileAds.shared.start { [weak self] _ in
+                DispatchQueue.main.async { self?.loadInterstitial() }
+            }
+        }
+    }
+
+    /// Lets the user change their consent choice (required by GDPR when a form was shown).
+    func presentPrivacyOptions() {
+        ConsentForm.presentPrivacyOptionsForm(from: UIApplication.shared.topViewController) { [weak self] error in
+            if let error = error { self?.log("Privacy options error: \(error.localizedDescription)") }
+            self?.startSDKIfAllowed()
+        }
+    }
+
+    // MARK: - Interstitial
+
+    func loadInterstitial() {
+        guard canRequestAds, interstitialAd == nil, !isLoadingInterstitial else { return }
+        isLoadingInterstitial = true
+        InterstitialAd.load(with: interstitialAdUnitID, request: Request()) { [weak self] ad, error in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.isLoadingInterstitial = false
+                if let error = error {
+                    self.log("Interstitial failed to load: \(error.localizedDescription)")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 60) { self.loadInterstitial() }
+                    return
+                }
+                ad?.fullScreenContentDelegate = self
+                self.interstitialAd = ad
+            }
+        }
+    }
+
+    /// Shows an interstitial if one is ready and the frequency cap allows it.
+    /// `completion` always runs exactly once, after the ad closes or immediately if no ad is shown.
+    func showInterstitialIfReady(completion: @escaping () -> Void) {
+        if let last = lastInterstitialShow, Date().timeIntervalSince(last) < minimumInterstitialInterval {
+            completion()
             return
         }
-
-        guard let interstitial = interstitialAd,
-              isInterstitialReady else {
-            print("⚠️ Interstitial ad not ready")
-            completion?()
-            loadInterstitial() // Reload for next time
+        guard let ad = interstitialAd, let presenter = UIApplication.shared.topViewController else {
+            loadInterstitial()
+            completion()
             return
         }
-
-        guard let rootViewController = viewController ?? UIApplication.shared.rootViewController else {
-            print("❌ No view controller available to show ad")
-            completion?()
-            return
-        }
-
-        // Store completion handler to call when ad is dismissed
         adDismissalCompletion = completion
-
         lastInterstitialShow = Date()
-        interstitial.present(fromRootViewController: rootViewController)
+        SoundManager.shared.pauseBackgroundMusic()
+        ad.present(from: presenter)
     }
 
-    // MARK: - Banner Ads
+    private func finishFullScreenAd() {
+        interstitialAd = nil
+        let completion = adDismissalCompletion
+        adDismissalCompletion = nil
+        DispatchQueue.main.async { completion?() }
+        loadInterstitial()
+    }
 
-    func createBannerView() -> GADBannerView {
-        let bannerView = GADBannerView(adSize: GADAdSizeBanner)
-        bannerView.adUnitID = bannerAdUnitID
+    // MARK: - Banner
 
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let rootViewController = windowScene.windows.first?.rootViewController {
-            bannerView.rootViewController = rootViewController
-        }
+    func makeBannerView() -> BannerView {
+        let banner = BannerView(adSize: AdSizeBanner)
+        banner.adUnitID = bannerAdUnitID
+        banner.rootViewController = UIApplication.shared.topViewController
+        return banner
+    }
 
-        let request = GADRequest()
-        bannerView.load(request)
-
-        return bannerView
+    private func log(_ message: String) {
+        #if DEBUG
+        print("[Ads] \(message)")
+        #endif
     }
 }
 
-// MARK: - GADFullScreenContentDelegate
+// MARK: - FullScreenContentDelegate
 
-extension AdMobManager: GADFullScreenContentDelegate {
-    func adDidRecordImpression(_ ad: GADFullScreenPresentingAd) {
-        print("📊 Ad recorded impression")
+extension AdMobManager: FullScreenContentDelegate {
+    func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+        log("Interstitial failed to present: \(error.localizedDescription)")
+        finishFullScreenAd()
     }
 
-    func ad(_ ad: GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        print("❌ Ad failed to present: \(error.localizedDescription)")
-        isInterstitialReady = false
+    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        finishFullScreenAd()
+    }
+}
 
-        // Call completion handler if ad fails to present
-        if let completion = adDismissalCompletion {
-            DispatchQueue.main.async {
-                completion()
+// MARK: - SwiftUI banner
+
+struct BannerAdView: View {
+    @ObservedObject private var ads = AdMobManager.shared
+
+    var body: some View {
+        Group {
+            if ads.canRequestAds {
+                BannerRepresentable()
+            } else {
+                Color.clear
             }
-            adDismissalCompletion = nil
         }
-
-        loadInterstitial() // Reload
-    }
-
-    func adWillPresentFullScreenContent(_ ad: GADFullScreenPresentingAd) {
-        print("📺 Ad will present")
-    }
-
-    func adDidDismissFullScreenContent(_ ad: GADFullScreenPresentingAd) {
-        print("👋 Ad dismissed")
-        isInterstitialReady = false
-
-        // Call completion handler when ad is fully dismissed
-        if let completion = adDismissalCompletion {
-            DispatchQueue.main.async {
-                completion()
-            }
-            adDismissalCompletion = nil
-        }
-
-        loadInterstitial() // Reload for next time
+        .frame(width: 320, height: 50)
     }
 }
 
-// MARK: - Banner View Representable for SwiftUI
-
-struct BannerAdView: UIViewRepresentable {
-    func makeUIView(context: Context) -> GADBannerView {
-        let bannerView = AdMobManager.shared.createBannerView()
-        return bannerView
+private struct BannerRepresentable: UIViewRepresentable {
+    func makeUIView(context: Context) -> BannerView {
+        let banner = AdMobManager.shared.makeBannerView()
+        banner.load(Request())
+        return banner
     }
 
-    func updateUIView(_ uiView: GADBannerView, context: Context) {
-        // No updates needed
-    }
-}
-
-// MARK: - Helper Extension
-
-extension UIApplication {
-    var currentKeyWindow: UIWindow? {
-        connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap { $0.windows }
-            .first { $0.isKeyWindow }
-    }
-
-    var rootViewController: UIViewController? {
-        currentKeyWindow?.rootViewController
+    func updateUIView(_ uiView: BannerView, context: Context) {
+        if uiView.rootViewController == nil {
+            uiView.rootViewController = UIApplication.shared.topViewController
+        }
     }
 }

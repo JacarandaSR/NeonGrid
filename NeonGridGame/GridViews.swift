@@ -2,212 +2,120 @@
 //  GridViews.swift
 //  NeonGrid
 //
-//  Grid Components and Cell Views
+//  Board and tiles. Cells are stateless and cheap so a 10x10 grid stays smooth.
 //
 
 import SwiftUI
-import CoreHaptics
 
-// =====================================================
-// MARK: - Morphological Grid
-// =====================================================
-
-struct MorphGridView: View {
-    let level: Int
-    let validPositions: Set<Int>
-    let cellStates: [Int: CellState]
-    let onTap: (Int) -> Void
+struct GridBoardView: View {
+    let gridSize: Int
+    let cells: [Int: CellState]
     let crossMode: Bool
+    let onTap: (Int) -> Void
 
-    var boardShape: BoardShape { BoardShape.forLevel(level) }
+    private let spacing: CGFloat = 4
+    private let padding: CGFloat = 8
 
     var body: some View {
         GeometryReader { geo in
-            let w = geo.size.width
-            let h = geo.size.height
-            let cellW = (w - CGFloat(gridColumns - 1) * 3 - 16) / CGFloat(gridColumns)
-            let cellH = (h - CGFloat(gridRows - 1) * 3 - 16) / CGFloat(gridRows)
-            let cellSize = min(cellW, cellH)
+            let side = min(geo.size.width, geo.size.height)
+            let cellSize = (side - padding * 2 - spacing * CGFloat(gridSize - 1)) / CGFloat(gridSize)
 
-            VStack(spacing: 3) {
-                ForEach(0..<gridRows, id: \.self) { row in
-                    rowView(row: row, cellSize: cellSize)
+            VStack(spacing: spacing) {
+                ForEach(0..<gridSize, id: \.self) { row in
+                    HStack(spacing: spacing) {
+                        ForEach(0..<gridSize, id: \.self) { col in
+                            let pos = row * gridSize + col
+                            GridCell(state: cells[pos] ?? .empty, crossMode: crossMode)
+                                .frame(width: cellSize, height: cellSize)
+                                .contentShape(Rectangle())
+                                .onTapGesture { onTap(pos) }
+                        }
+                    }
                 }
             }
-            .padding(8)
-            .background(Color.black.opacity(0.25))
-            .cornerRadius(12)
-            .shadow(color: .cyan.opacity(0.45), radius: 8)
+            .padding(padding)
+            .background(Color.black.opacity(0.35))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.cyan.opacity(0.35), lineWidth: 1))
+            .frame(width: side, height: side)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-    }
-
-    @ViewBuilder
-    func rowView(row: Int, cellSize: CGFloat) -> some View {
-        HStack(spacing: 3) {
-            ForEach(0..<gridColumns, id: \.self) { col in
-                let pos = row * gridColumns + col
-                if validPositions.contains(pos) {
-                    MorphCell(
-                        cellState: cellStates[pos] ?? .empty,
-                        shape: crossMode ? AnyShape(CrossShapeCell()) : AnyShape(RoundedRectangle(cornerRadius: 4)),
-                        onTap: { onTap(pos) },
-                        isCrossMode: crossMode
-                    )
-                    .frame(width: cellSize, height: cellSize)
-                } else {
-                    Color.clear
-                        .frame(width: cellSize, height: cellSize)
-                }
-            }
-        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Neon Grid board")
     }
 }
 
-// =====================================================
-// MARK: - MorphCell
-// =====================================================
+struct GridCell: View {
+    let state: CellState
+    let crossMode: Bool
 
-struct MorphCell: View {
-    let cellState: CellState
-    let shape: AnyShape
-    let onTap: () -> Void
-    let isCrossMode: Bool
+    static func color(for state: CellState) -> Color {
+        switch state {
+        case .empty: return .white
+        case .green: return .green
+        case .violet: return .yellow
+        case .red, .patternRed: return .red
+        case .heart: return .pink
+        case .freeze: return .cyan
+        case .explosion: return .orange
+        case .skull: return .white
+        }
+    }
 
-    @State private var isTapped = false
-    @State private var glowPulse = false
-    @State private var neonFlicker = false
-    @State private var hapticEngine: CHHapticEngine?
-
-    var baseColor: Color {
-        switch cellState {
-        case .empty: return Color.white.opacity(0.08)
-        case .green: return Color.green
-        case .violet: return Color.yellow  // Jaune pour les doubles tap ✨
-        case .red, .patternRed: return Color.red
-        case .heart: return Color.purple  // Rose pour les vies ❤️
-        case .freeze: return Color.cyan
-        case .explosion: return Color.orange
-        case .skull: return Color.white
+    private var symbol: String? {
+        switch state {
+        case .heart: return "heart.fill"
+        case .freeze: return "snowflake"
+        case .explosion: return "burst.fill"
+        case .skull: return "xmark.octagon.fill"
+        default: return nil
         }
     }
 
     var body: some View {
-        Button {
-            triggerHaptic()
-            withAnimation(.easeOut(duration: 0.15)) { isTapped = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { isTapped = false }
-            onTap()
-        } label: {
-            ZStack {
-                RoundedRectangle(cornerRadius: 4)
-                    .stroke(Color.white.opacity(0.08), lineWidth: 1)
-                    .background(Color.black.opacity(0.3))
+        let color = Self.color(for: state)
+        let isEmpty = state == .empty
 
-                if isCrossMode {
-                    shape
-                        .stroke(baseColor, lineWidth: 3)
-                        .shadow(color: baseColor.opacity(0.6), radius: glowPulse && cellState != .empty ? 6 : 2)
-                        .shadow(color: baseColor.opacity(0.2), radius: glowPulse && cellState != .empty ? 10 : 4)
-                        .opacity(neonFlicker && cellState != .empty ? 0.3 : (cellState == .empty ? 0.1 : 1.0))
-                        .scaleEffect(isTapped ? 0.95 : 1.0)
+        ZStack {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color.white.opacity(0.05))
+
+            if !isEmpty {
+                if crossMode {
+                    CrossShape()
+                        .stroke(color, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .padding(6)
+                        .shadow(color: color.opacity(0.8), radius: 5)
                 } else {
-                    shape
-                        .foregroundStyle(baseColor.opacity(0.7))
-                        .shadow(color: baseColor.opacity(0.5), radius: glowPulse && cellState != .empty ? 6 : 2)
-                        .shadow(color: baseColor.opacity(0.2), radius: glowPulse && cellState != .empty ? 10 : 4)
-                        .opacity(neonFlicker && cellState != .empty ? 0.5 : (cellState == .empty ? 0.08 : 1.0))
-                        .scaleEffect(isTapped ? 0.95 : 1.0)
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(color.opacity(state == .patternRed ? 0.55 : 0.8))
+                        .shadow(color: color.opacity(0.8), radius: 6)
                 }
-            }
-            .animation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true), value: glowPulse)
-            .onAppear {
-                glowPulse = true
-                prepareHaptics()
 
-                Timer.scheduledTimer(withTimeInterval: Double.random(in: 3.5...5.5), repeats: true) { _ in
-                    guard self.cellState != .empty else { return }
-
-                    withAnimation(.easeInOut(duration: 0.1)) {
-                        neonFlicker = true
-                    }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                        withAnimation(.easeInOut(duration: 0.1)) {
-                            neonFlicker = false
-                        }
-                    }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        withAnimation(.easeInOut(duration: 0.08)) {
-                            neonFlicker = true
-                        }
-                    }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
-                        withAnimation(.easeInOut(duration: 0.08)) {
-                            neonFlicker = false
-                        }
+                if let symbol = symbol {
+                    GeometryReader { geo in
+                        Image(systemName: symbol)
+                            .font(.system(size: geo.size.width * 0.42, weight: .bold))
+                            .foregroundColor(state == .skull ? .black : .white)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
             }
         }
-        .buttonStyle(.plain)
-    }
-
-    func prepareHaptics() {
-        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
-        do {
-            hapticEngine = try CHHapticEngine()
-            try hapticEngine?.start()
-        } catch {
-            print("Haptic engine error: \(error.localizedDescription)")
-        }
-    }
-
-    func triggerHaptic() {
-        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
-
-        let intensity = CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.6)
-        let sharpness = CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.8)
-        let event = CHHapticEvent(eventType: .hapticTransient,
-                                  parameters: [intensity, sharpness],
-                                  relativeTime: 0)
-        do {
-            let pattern = try CHHapticPattern(events: [event], parameters: [])
-            let player = try hapticEngine?.makePlayer(with: pattern)
-            try player?.start(atTime: 0)
-        } catch {
-            print("Haptic error: \(error.localizedDescription)")
-        }
+        .scaleEffect(isEmpty ? 0.94 : 1)
+        .animation(.easeOut(duration: 0.12), value: state)
     }
 }
 
-// =====================================================
-// MARK: - Cell Shapes
-// =====================================================
-
-struct AnyShape: Shape {
-    private let pathBuilder: @Sendable (CGRect) -> Path
-
-    init<S: Shape>(_ shape: S) {
-        self.pathBuilder = { rect in shape.path(in: rect) }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        pathBuilder(rect)
-    }
-}
-
-struct CrossShapeCell: Shape {
+struct CrossShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
-
-        let lineWidth: CGFloat = rect.width * 0.15
-        let inset = rect.width * 0.1
-
-        path.move(to: CGPoint(x: rect.minX + inset, y: rect.minY + inset))
-        path.addLine(to: CGPoint(x: rect.maxX - inset, y: rect.maxY - inset))
-
-        path.move(to: CGPoint(x: rect.maxX - inset, y: rect.minY + inset))
-        path.addLine(to: CGPoint(x: rect.minX + inset, y: rect.maxY - inset))
-
-        return path.strokedPath(.init(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        return path
     }
 }

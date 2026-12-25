@@ -1,9 +1,17 @@
+# Generate the Xcode project with: xcodegen generate && pod install
+# Then always open NeonGrid.xcworkspace (not the .xcodeproj).
 name: NeonGrid
 options:
   bundleIdPrefix: com.neongrid
   deploymentTarget:
     iOS: "15.0"
   developmentLanguage: en
+  createIntermediateGroups: true
+
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
 
 targets:
   NeonGrid:
@@ -14,31 +22,14 @@ targets:
       - path: NeonGridGame
         excludes:
           - "*.md"
-    resources:
-      - path: NeonGridGame/Sounds
-        type: folder
-      - path: NeonGridGame/Assets.xcassets
-    info:
-      path: NeonGridGame/Info.plist
-      properties:
-        UIStatusBarHidden: true
-        UIViewControllerBasedStatusBarAppearance: false
-        UIRequiresFullScreen: true
-        GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
-        UILaunchScreen:
-          UIColorName: ""
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: com.neongrid.game
-      INFOPLIST_FILE: NeonGridGame/Info.plist
-      DEVELOPMENT_TEAM: ""
-      CODE_SIGN_STYLE: Automatic
-      TARGETED_DEVICE_FAMILY: "1,2"
-      SWIFT_VERSION: "5.0"
-      ENABLE_PREVIEWS: true
-    dependencies:
-      - sdk: SwiftUI.framework
-      - sdk: UIKit.framework
-      - sdk: AVFoundation.framework
-      - sdk: CoreHaptics.framework
-      - framework: Pods_NeonGrid.framework
-        embed: false
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.neongrid.game
+        PRODUCT_NAME: NeonGrid
+        INFOPLIST_FILE: NeonGridGame/Info.plist
+        DEVELOPMENT_TEAM: 3343SW35KX
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_PREVIEWS: YES

@@ -1,12 +1,14 @@
 # Uncomment the next line to define a global platform for your project
 platform :ios, '15.0'
 
-target 'NeonGridGame' do
+project 'NeonGrid.xcodeproj'
+
+target 'NeonGrid' do
   # Comment the next line if you don't want to use dynamic frameworks
   use_frameworks!
 
-  # Pods for NeonGridGame
-  pod 'Google-Mobile-Ads-SDK', '~> 11.0'
+  # Pods for NeonGrid
+  pod 'Google-Mobile-Ads-SDK', '~> 13.0'
 
 end
 

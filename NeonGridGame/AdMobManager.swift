@@ -1,6 +1,6 @@
 //
 //  AdMobManager.swift
-//  NeonGridGame
+//  NeonGrid
 //
 //  AdMob Integration Manager
 //  Handles Interstitial and Banner Ads
@@ -30,6 +30,9 @@ class AdMobManager: NSObject, ObservableObject {
 
     private var lastInterstitialShow: Date?
     private let minimumInterstitialInterval: TimeInterval = 30 // 30 seconds minimum between ads
+
+    // Store completion handler to call when ad is dismissed
+    private var adDismissalCompletion: (() -> Void)?
 
     private override init() {
         super.init()
@@ -91,21 +94,17 @@ class AdMobManager: NSObject, ObservableObject {
             return
         }
 
-        guard let rootViewController = viewController ?? UIApplication.shared.windows.first?.rootViewController else {
+        guard let rootViewController = viewController ?? UIApplication.shared.rootViewController else {
             print("❌ No view controller available to show ad")
             completion?()
             return
         }
 
+        // Store completion handler to call when ad is dismissed
+        adDismissalCompletion = completion
+
         lastInterstitialShow = Date()
         interstitial.present(fromRootViewController: rootViewController)
-
-        // Completion will be called in delegate method
-        if completion != nil {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                completion?()
-            }
-        }
     }
 
     // MARK: - Banner Ads
@@ -136,6 +135,15 @@ extension AdMobManager: GADFullScreenContentDelegate {
     func ad(_ ad: GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
         print("❌ Ad failed to present: \(error.localizedDescription)")
         isInterstitialReady = false
+
+        // Call completion handler if ad fails to present
+        if let completion = adDismissalCompletion {
+            DispatchQueue.main.async {
+                completion()
+            }
+            adDismissalCompletion = nil
+        }
+
         loadInterstitial() // Reload
     }
 
@@ -146,6 +154,15 @@ extension AdMobManager: GADFullScreenContentDelegate {
     func adDidDismissFullScreenContent(_ ad: GADFullScreenPresentingAd) {
         print("👋 Ad dismissed")
         isInterstitialReady = false
+
+        // Call completion handler when ad is fully dismissed
+        if let completion = adDismissalCompletion {
+            DispatchQueue.main.async {
+                completion()
+            }
+            adDismissalCompletion = nil
+        }
+
         loadInterstitial() // Reload for next time
     }
 }

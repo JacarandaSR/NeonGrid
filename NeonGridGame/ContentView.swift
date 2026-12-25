@@ -1,6 +1,6 @@
 //
 //  ContentView.swift
-//  NeonGridGame
+//  NeonGrid
 //
 //  Main Game View with AdMob Integration
 //
@@ -17,16 +17,20 @@ import GoogleMobileAds
 
 struct ContentView: View {
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("TestMode") private var testMode: Bool = true
+    @AppStorage("TestMode") private var testMode: Bool = false  // Mode test désactivé
     @AppStorage("CrossMode") private var crossMode: Bool = false
     @AppStorage("MusicEnabled") private var musicEnabled: Bool = true
     @AppStorage("HighScoresData") private var highScoresData: String = "[]"
     @AppStorage("MaxLevelReached") private var maxLevelReached: Int = 1
     @AppStorage("Language") private var language: String = "en"
     @AppStorage("HideTutorial") private var hideTutorial: Bool = false
+    @AppStorage("SavedGameProgress") private var savedGameProgressData: String = ""
 
     var startingLevel: Int = 1
+    var savedProgress: GameProgress? = nil
     var lang: Language { Language(rawValue: language) ?? .english }
+
+    private var loadFromSave: Bool { savedProgress != nil }
 
     @State private var score = 0
     @State private var lives = 3
@@ -41,9 +45,10 @@ struct ContentView: View {
     @State private var levelTimeRemaining = 60
     @State private var showLevelUpFlash = false
     @State private var showVictory = false
-    @State private var showReadyAnimation = false
-    @State private var readyCountdown = 3
     @State private var showTutorial = false
+    @State private var showLevelCompletion = false
+    @State private var justSaved = false
+    @State private var shouldClearOnExit = false
 
     @State private var cellStates: [Int: CellState] = [:]
     @State private var greenTimer: Timer?
@@ -66,7 +71,7 @@ struct ContentView: View {
 
     // 🎯 NEW: Ad tracking
     @State private var hasShownStartAd = false
-    @State private var levelsCompletedSinceLastAd = 0
+    @State private var hasBootstrapped = false
 
     private var levelDuration: Int { testMode ? 10 : 60 }
     private var minVisibleGreens: Int {
@@ -119,6 +124,7 @@ struct ContentView: View {
 
             if gameOver { gameOverView }
             else if showVictory { victoryView }
+            else if showLevelCompletion { levelCompletionView }
             else {
                 VStack(spacing: 8) {
                     headerView
@@ -185,7 +191,6 @@ struct ContentView: View {
             }
 
             if isPaused { pauseOverlay }
-            if showReadyAnimation { readyAnimationOverlay }
             if showTutorial { tutorialOverlay }
             if showLevelUpFlash {
                 Color.white.opacity(0.8)
@@ -207,42 +212,83 @@ struct ContentView: View {
                     Label("Menu", systemImage: "chevron.left").foregroundColor(.cyan)
                 }
             }
-            if testMode {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Text("TEST").foregroundColor(.yellow).font(.caption).shadow(color: .yellow, radius: 5)
+            ToolbarItem(placement: .topBarTrailing) {
+                Group {
+                    if testMode {
+                        Text("TEST").foregroundColor(.yellow).font(.caption).shadow(color: .yellow, radius: 5)
+                    }
                 }
             }
         }
-        .onAppear { bootstrap() }
+        .onAppear {
+            if !hasBootstrapped {
+                hasBootstrapped = true
+                bootstrap()
+            }
+        }
         .onDisappear {
             invalidateAllTimers()
             SoundManager.shared.stopBackgroundMusic()
+
+            // Clear saved progress in these cases:
+            // 1. Game over or victory (shouldClearOnExit flag)
+            // 2. Progressed beyond saved level (but not if we just saved)
+            if shouldClearOnExit {
+                clearSavedProgress()
+            } else if !justSaved, let progress = savedProgress, level > progress.level {
+                clearSavedProgress()
+            }
         }
     }
 
     // MARK: - Lifecycle
 
     func bootstrap() {
-        level = startingLevel
+        // Load saved progress if resuming
+        if let progress = savedProgress {
+            score = progress.score
+            lives = progress.lives
+            level = progress.level
+            levelScore = progress.levelScore
+            casesToTapRemaining = progress.casesToTapRemaining
+            levelTimeRemaining = progress.levelTimeRemaining
 
-        setupForLevel()
+            // Setup with saved progress
+            setupForLevel(isLoadingFromSave: true)
 
-        // 🎯 INTERSTITIAL AD - Show at game start (only once per session)
-        if !hasShownStartAd {
-            hasShownStartAd = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                showInterstitialAd()
-            }
+            // Don't clear saved progress here - will be cleared in onDisappear
+        } else {
+            level = startingLevel
+            setupForLevel(isLoadingFromSave: false)
         }
 
-        // Show tutorial AFTER ad
-        if startingLevel == 1 && !hideTutorial {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                showTutorial = true
-                isPaused = true
+        // 🎯 INTERSTITIAL AD - Show at game start (only once per session)
+        // BUT: Don't show ad when resuming a saved game (better UX)
+        if !hasShownStartAd && !loadFromSave {
+            hasShownStartAd = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                showInterstitialAd {
+                    // After ad, either show tutorial or start game
+                    if self.startingLevel == 1 && !self.hideTutorial {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            self.showTutorial = true
+                            self.isPaused = true
+                        }
+                    } else {
+                        self.startTimersForLevel()
+                    }
+                }
             }
         } else {
-            startTimersForLevel()
+            // No ad to show (or resuming saved game)
+            if startingLevel == 1 && !hideTutorial && !loadFromSave {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                    showTutorial = true
+                    isPaused = true
+                }
+            } else {
+                startTimersForLevel()
+            }
         }
 
         if musicEnabled {
@@ -250,33 +296,38 @@ struct ContentView: View {
         }
     }
 
-    func setupForLevel() {
+    func setupForLevel(isLoadingFromSave: Bool = false) {
         invalidateAllTimers()
 
         currentGridSize = getGridSize(for: level)
         gridColumns = currentGridSize
         gridRows = currentGridSize
 
-        if level == startingLevel {
-            if startingLevel == 1 {
-                score = 0
-                lives = 3
-                cellStates = [:]
-                levelScore = 0
-                tapTimestamps = []
-                averageReactionTime = 0.0
-            } else {
-                lives = 3
-                cellStates = [:]
-                tapTimestamps = []
-                averageReactionTime = 0.0
+        if !isLoadingFromSave {
+            if level == startingLevel {
+                if startingLevel == 1 {
+                    score = 0
+                    lives = 3
+                    cellStates = [:]
+                    levelScore = 0
+                    tapTimestamps = []
+                    averageReactionTime = 0.0
+                } else {
+                    lives = 3
+                    cellStates = [:]
+                    tapTimestamps = []
+                    averageReactionTime = 0.0
+                }
             }
+
+            lives = max(lives, 1)
+
+            casesToTapRemaining = casesToTap
+            levelTimeRemaining = levelDuration
+        } else {
+            // When loading from save, preserve the loaded values
+            lives = max(lives, 1)
         }
-
-        lives = max(lives, 1)
-
-        casesToTapRemaining = casesToTap
-        levelTimeRemaining = levelDuration
         gameOver = false
         showVictory = false
         isPaused = false
@@ -682,9 +733,6 @@ struct ContentView: View {
             maxLevelReached = level + 1
         }
 
-        // 🎯 INTERSTITIAL AD - Show every 10 levels completed
-        levelsCompletedSinceLastAd += 1
-
         if level == 60 {
             triggerVictory()
             return
@@ -692,28 +740,14 @@ struct ContentView: View {
 
         invalidateAllTimers()
 
-        // Show ad every 10 levels
-        if levelsCompletedSinceLastAd >= 10 {
-            levelsCompletedSinceLastAd = 0
+        // 🎯 INTERSTITIAL AD - Show at levels 5, 10, 15, 20, etc. (absolute levels)
+        let nextLevel = level + 1
+        if nextLevel % 5 == 0 {
             showInterstitialAd {
-                self.showReadyAnimationAndProgress()
+                self.showLevelCompletion = true
             }
         } else {
-            showReadyAnimationAndProgress()
-        }
-    }
-
-    func showReadyAnimationAndProgress() {
-        showReadyAnimation = true
-        readyCountdown = 3
-
-        _ = Timer.scheduledTimer(withTimeInterval: 0.33, repeats: true) { timer in
-            readyCountdown -= 1
-            if readyCountdown <= 0 {
-                timer.invalidate()
-                showReadyAnimation = false
-                nextLevel()
-            }
+            showLevelCompletion = true
         }
     }
 
@@ -723,11 +757,45 @@ struct ContentView: View {
         startTimersForLevel()
     }
 
+    // MARK: - Save/Load Progress
+
+    func saveProgress() {
+        let progress = GameProgress(
+            score: score,
+            lives: lives,
+            level: level + 1, // Save the next level
+            levelScore: 0,
+            casesToTapRemaining: casesToTap,
+            levelTimeRemaining: levelDuration
+        )
+
+        if let encoded = try? JSONEncoder().encode(progress),
+           let jsonString = String(data: encoded, encoding: .utf8) {
+            savedGameProgressData = jsonString
+        }
+    }
+
+    func loadProgress() -> GameProgress? {
+        guard !savedGameProgressData.isEmpty,
+              let data = savedGameProgressData.data(using: .utf8),
+              let progress = try? JSONDecoder().decode(GameProgress.self, from: data) else {
+            return nil
+        }
+        return progress
+    }
+
+    func clearSavedProgress() {
+        savedGameProgressData = ""
+    }
+
     func endGame() {
         invalidateAllTimers()
         SoundManager.shared.play(.skull)
         Haptics.error()
         gameOver = true
+
+        // Mark to clear saved progress on exit (not immediately to avoid navigation issues)
+        shouldClearOnExit = true
 
         saveHighScore()
         SoundManager.shared.stopBackgroundMusic()
@@ -758,6 +826,9 @@ struct ContentView: View {
     func triggerVictory() {
         invalidateAllTimers()
         SoundManager.shared.play(.heart)
+
+        // Mark to clear saved progress on exit (not immediately to avoid navigation issues)
+        shouldClearOnExit = true
 
         saveHighScore()
         SoundManager.shared.stopBackgroundMusic()
@@ -838,7 +909,7 @@ struct ContentView: View {
                     level = 1
                     gameOver = false
                     hasShownStartAd = false
-                    levelsCompletedSinceLastAd = 0
+                    hasBootstrapped = false
                     setupForLevel()
                     bootstrap()
                 } label: {
@@ -894,32 +965,6 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    private var readyAnimationOverlay: some View {
-        ZStack {
-            Color.black.opacity(0.65).ignoresSafeArea()
-            VStack(spacing: 20) {
-                Text("\(LocalizedStrings.get("level", lang: lang)) \(level + 1)")
-                    .font(.system(size: 48, weight: .heavy))
-                    .foregroundColor(.cyan)
-                    .shadow(color: .cyan, radius: 15)
-
-                Text(LocalizedStrings.get("ready", lang: lang))
-                    .font(.system(size: 56, weight: .heavy))
-                    .foregroundColor(.green)
-                    .shadow(color: .green, radius: 15)
-                    .scaleEffect(readyCountdown <= 1 ? 1.2 : 1.0)
-                    .animation(.easeInOut(duration: 0.25), value: readyCountdown)
-
-                Text("\(readyCountdown)")
-                    .font(.system(size: 64, weight: .heavy))
-                    .foregroundColor(.yellow)
-                    .shadow(color: .yellow, radius: 15)
-                    .scaleEffect(1.0 + (0.3 * Double(readyCountdown)))
-                    .animation(.easeOut(duration: 0.25), value: readyCountdown)
-            }
-        }
-    }
-
     private var pauseOverlay: some View {
         ZStack {
             Color.black.opacity(0.55).ignoresSafeArea()
@@ -943,7 +988,7 @@ struct ContentView: View {
                     level = 1
                     gameOver = false
                     hasShownStartAd = false
-                    levelsCompletedSinceLastAd = 0
+                    hasBootstrapped = false
                     setupForLevel()
                     startTimersForLevel()
                     isPaused = false
@@ -1018,6 +1063,75 @@ struct ContentView: View {
                 }
                 .padding()
             }
+        }
+    }
+
+    private var levelCompletionView: some View {
+        ZStack {
+            Color.black.opacity(0.75).ignoresSafeArea()
+
+            VStack(spacing: 30) {
+                Text("🎉")
+                    .font(.system(size: 64))
+
+                Text(LocalizedStrings.get("levelComplete", lang: lang))
+                    .font(.system(size: 36, weight: .heavy))
+                    .foregroundColor(.cyan)
+                    .shadow(color: .cyan, radius: 12)
+
+                VStack(spacing: 8) {
+                    Text("\(LocalizedStrings.get("level", lang: lang)) \(level)")
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundColor(.white)
+
+                    Text("\(LocalizedStrings.get("score", lang: lang)): \(score)")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundColor(.cyan)
+                }
+                .padding()
+                .background(Color.white.opacity(0.1))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                VStack(spacing: 16) {
+                    Button {
+                        Haptics.tapMedium()
+                        showLevelCompletion = false
+                        nextLevel()
+                    } label: {
+                        Label(LocalizedStrings.get("continue", lang: lang), systemImage: "arrow.right.circle.fill")
+                            .font(.system(size: 22, weight: .bold))
+                            .padding()
+                            .frame(maxWidth: .infinity)
+                            .background(Color.cyan.opacity(0.25))
+                            .foregroundColor(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(.cyan, lineWidth: 2))
+                    }
+
+                    Button {
+                        Haptics.tapLight()
+                        saveProgress()
+                        justSaved = true
+                        invalidateAllTimers()
+                        dismiss()
+                    } label: {
+                        Label(LocalizedStrings.get("saveAndQuit", lang: lang), systemImage: "square.and.arrow.down.fill")
+                            .font(.system(size: 20, weight: .semibold))
+                            .padding()
+                            .frame(maxWidth: .infinity)
+                            .background(Color.white.opacity(0.1))
+                            .foregroundColor(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.3), lineWidth: 1))
+                    }
+                }
+                .padding(.horizontal)
+            }
+            .padding(24)
+            .background(Color.black.opacity(0.4))
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.cyan.opacity(0.4), lineWidth: 2))
+            .padding()
         }
     }
 }

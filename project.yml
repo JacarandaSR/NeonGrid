@@ -1,0 +1,44 @@
+name: NeonGrid
+options:
+  bundleIdPrefix: com.neongrid
+  deploymentTarget:
+    iOS: "15.0"
+  developmentLanguage: en
+
+targets:
+  NeonGrid:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: NeonGridGame
+        excludes:
+          - "*.md"
+    resources:
+      - path: NeonGridGame/Sounds
+        type: folder
+      - path: NeonGridGame/Assets.xcassets
+    info:
+      path: NeonGridGame/Info.plist
+      properties:
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UIRequiresFullScreen: true
+        GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
+        UILaunchScreen:
+          UIColorName: ""
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.neongrid.game
+      INFOPLIST_FILE: NeonGridGame/Info.plist
+      DEVELOPMENT_TEAM: ""
+      CODE_SIGN_STYLE: Automatic
+      TARGETED_DEVICE_FAMILY: "1,2"
+      SWIFT_VERSION: "5.0"
+      ENABLE_PREVIEWS: true
+    dependencies:
+      - sdk: SwiftUI.framework
+      - sdk: UIKit.framework
+      - sdk: AVFoundation.framework
+      - sdk: CoreHaptics.framework
+      - framework: Pods_NeonGrid.framework
+        embed: false

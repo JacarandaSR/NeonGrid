@@ -1,6 +1,6 @@
 //
-//  NeonGridGameApp.swift
-//  NeonGridGame
+//  NeonGridApp.swift
+//  NeonGrid
 //
 //  Enhanced version - Multilingual + Tutorial + Reaction Time + AdMob
 //  Swift 5.10 — Xcode 16
@@ -29,6 +29,14 @@ enum Language: String, CaseIterable {
         case .spanish: return "Español"
         }
     }
+
+    var flag: String {
+        switch self {
+        case .french: return "🇫🇷"
+        case .english: return "🇬🇧"
+        case .spanish: return "🇪🇸"
+        }
+    }
 }
 
 typealias LocalizationDict = [Language: String]
@@ -51,10 +59,10 @@ struct LocalizedStrings {
         "violetTiles": [.english: "• Yellow tiles need two taps: yellow → green → score.", .french: "• Les tuiles jaunes nécessitent deux taps: jaune → vert → score.", .spanish: "• Las fichas amarillas necesitan dos toques: amarillo → verde → puntuación."],
         "redTiles": [.english: "• Tapping red tiles loses 1 life.", .french: "• Appuyer sur les tuiles rouges perd 1 vie.", .spanish: "• Tocar fichas rojas pierde 1 vida."],
         "movingPatterns": [.english: "• From level 5, moving red patterns sweep across the board.", .french: "• À partir du niveau 5, des motifs rouges se déplacent sur le plateau.", .spanish: "• A partir del nivel 5, los patrones rojos se mueven por el tablero."],
-        "freeze": [.english: "• Freeze (cyan) pauses tile spawns for a few seconds.", .french: "• Gel (cyan) pause l'apparition des tuiles quelques secondes.", .spanish: "• Congelación (cian) pausa la aparición de fichas unos segundos."],
-        "explosion": [.english: "• Explosion (orange) clears all red tiles (level 3+).", .french: "• Explosion (orange) élimine toutes les tuiles rouges (niveau 3+).", .spanish: "• Explosión (naranja) elimina todas las fichas rojas (nivel 3+)."],
-        "skull": [.english: "• Skull (purple) = instant Game Over.", .french: "• Crâne (violet) = Game Over instantané.", .spanish: "• Calavera (púrpura) = Game Over instantáneo."],
-        "heart": [.english: "• Rose (pink) restores 1 life (max 5).", .french: "• Rose (rose) restaure 1 vie (max 5).", .spanish: "• Rosa (rosa) restaura 1 vida (máx 5)."],
+        "freeze": [.english: "• Freeze (cyan) : pauses tile spawns for a few seconds.", .french: "• Gel (cyan) : pause l'apparition des tuiles quelques secondes.", .spanish: "• Congelación (cian) : pausa la aparición de fichas unos segundos."],
+        "explosion": [.english: "• Explosion (orange) : clears all red tiles (level 3+).", .french: "• Explosion (orange) : élimine toutes les tuiles rouges (niveau 3+).", .spanish: "• Explosión (naranja) : elimina todas las fichas rojas (nivel 3+)."],
+        "skull": [.english: "• White : instant Game Over.", .french: "• Blanc : Game Over instantané.", .spanish: "• Blanco : Game Over instantáneo."],
+        "heart": [.english: "• Pink : restores 1 life (max 5).", .french: "• Rose : restaure 1 vie (max 5).", .spanish: "• Rosa : restaura 1 vida (máx 5)."],
         "gridSize": [.english: "• Every 10 levels, grid size increases.", .french: "• Tous les 10 niveaux, la taille de la grille augmente.", .spanish: "• Cada 10 niveles, el tamaño de la grilla aumenta."],
         "maxLives": [.english: "• Maximum lives = 5.", .french: "• Maximum de vies = 5.", .spanish: "• Máximo de vidas = 5."],
         "scoringGoal": [.english: "• Score 30 tiles per level to advance.", .french: "• Marquer 30 tuiles par niveau pour avancer.", .spanish: "• Marca 30 fichas por nivel para avanzar."],
@@ -85,6 +93,11 @@ struct LocalizedStrings {
         "on": [.english: "ON", .french: "ON", .spanish: "ON"],
         "off": [.english: "OFF", .french: "OFF", .spanish: "OFF"],
         "backToMenu": [.english: "Back to Main Menu", .french: "Retour au Menu Principal", .spanish: "Volver al Menú Principal"],
+        "levelComplete": [.english: "Level Complete!", .french: "Niveau Terminé!", .spanish: "¡Nivel Completado!"],
+        "saveAndQuit": [.english: "Save & Quit", .french: "Sauvegarder & Quitter", .spanish: "Guardar y Salir"],
+        "continue": [.english: "Continue", .french: "Continuer", .spanish: "Continuar"],
+        "resumeGame": [.english: "Resume Game", .french: "Reprendre la Partie", .spanish: "Reanudar Juego"],
+        "progressSaved": [.english: "Progress saved!", .french: "Progression sauvegardée!", .spanish: "¡Progreso guardado!"],
     ]
 
     static func get(_ key: String, lang: Language) -> String {
@@ -97,12 +110,13 @@ struct LocalizedStrings {
 // =====================================================
 
 @main
-struct NeonGridGameApp: App {
+struct NeonGridApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var body: some Scene {
         WindowGroup {
-            NavigationStack { MenuView() }
+            NavigationView { MenuView() }
+                .navigationViewStyle(StackNavigationViewStyle())
                 .preferredColorScheme(.dark)
         }
     }
@@ -145,6 +159,30 @@ struct HighScore: Codable, Identifiable {
 }
 
 // =====================================================
+// MARK: - Game Progress Model
+// =====================================================
+
+struct GameProgress: Codable {
+    let score: Int
+    let lives: Int
+    let level: Int
+    let levelScore: Int
+    let casesToTapRemaining: Int
+    let levelTimeRemaining: Int
+    let saveDate: Date
+
+    init(score: Int, lives: Int, level: Int, levelScore: Int, casesToTapRemaining: Int, levelTimeRemaining: Int) {
+        self.score = score
+        self.lives = lives
+        self.level = level
+        self.levelScore = levelScore
+        self.casesToTapRemaining = casesToTapRemaining
+        self.levelTimeRemaining = levelTimeRemaining
+        self.saveDate = Date()
+    }
+}
+
+// =====================================================
 // MARK: - Grid Size Helper
 // =====================================================
 
@@ -167,15 +205,45 @@ final class SoundManager {
 
     enum Sound: String { case tap, error, heart, freeze, explosion, skull }
 
+    init() {
+        configureAudioSession()
+    }
+
+    private func configureAudioSession() {
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default)
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            print("❌ Failed to set audio session category: \(error)")
+        }
+    }
+
     func play(_ sound: Sound) {
-        guard let url = Bundle.main.url(forResource: sound.rawValue, withExtension: "wav") else {
+        // Try multiple possible locations
+        var url = Bundle.main.url(forResource: sound.rawValue, withExtension: "wav")
+
+        if url == nil {
+            // Try in Sounds subdirectory
+            url = Bundle.main.url(forResource: "Sounds/\(sound.rawValue)", withExtension: "wav")
+        }
+
+        guard let audioUrl = url else {
             print("⚠️ Sound file not found: \(sound.rawValue).wav")
+            print("📁 Bundle path: \(Bundle.main.bundlePath)")
+            if let resourcePath = Bundle.main.resourcePath {
+                print("📁 Resource path: \(resourcePath)")
+                let files = try? FileManager.default.contentsOfDirectory(atPath: resourcePath)
+                print("📁 Files in bundle: \(files?.prefix(10) ?? [])")
+            }
             return
         }
+
         do {
-            player = try AVAudioPlayer(contentsOf: url)
+            player = try AVAudioPlayer(contentsOf: audioUrl)
+            player?.volume = 1.0
             player?.prepareToPlay()
             player?.play()
+            print("🔊 Playing sound: \(sound.rawValue)")
         } catch {
             print("❌ Audio error: \(error)")
         }
@@ -185,6 +253,13 @@ final class SoundManager {
         var url = Bundle.main.url(forResource: file, withExtension: "mp3")
         if url == nil {
             url = Bundle.main.url(forResource: file, withExtension: "wav")
+        }
+        if url == nil {
+            // Try in Sounds subdirectory
+            url = Bundle.main.url(forResource: "Sounds/\(file)", withExtension: "mp3")
+        }
+        if url == nil {
+            url = Bundle.main.url(forResource: "Sounds/\(file)", withExtension: "wav")
         }
 
         guard let musicUrl = url else {
@@ -375,6 +450,7 @@ struct MenuView: View {
     @AppStorage("MaxLevelReached") private var maxLevelReached: Int = 1
     @AppStorage("Language") private var language: String = "en"
     @AppStorage("HideTutorial") private var hideTutorial: Bool = false
+    @AppStorage("SavedGameProgress") private var savedGameProgressData: String = ""
 
     @State private var showHighScores = false
     @State private var showLevelSelect = false
@@ -383,6 +459,19 @@ struct MenuView: View {
     @State private var showLanguageSelect = false
 
     var lang: Language { Language(rawValue: language) ?? .english }
+
+    var hasSavedGame: Bool {
+        !savedGameProgressData.isEmpty
+    }
+
+    var savedProgress: GameProgress? {
+        guard !savedGameProgressData.isEmpty,
+              let data = savedGameProgressData.data(using: .utf8),
+              let progress = try? JSONDecoder().decode(GameProgress.self, from: data) else {
+            return nil
+        }
+        return progress
+    }
 
     var highScores: [HighScore] {
         if let data = highScoresData.data(using: .utf8),
@@ -413,6 +502,28 @@ struct MenuView: View {
                             .foregroundColor(.white)
                             .clipShape(RoundedRectangle(cornerRadius: 14))
                             .overlay(RoundedRectangle(cornerRadius: 14).stroke(.cyan, lineWidth: 2))
+                    }
+
+                    if hasSavedGame, let progress = savedProgress {
+                        NavigationLink {
+                            ContentView(savedProgress: progress)
+                                .id(UUID()) // Ensure stable navigation
+                        } label: {
+                            VStack(spacing: 4) {
+                                Label(LocalizedStrings.get("resumeGame", lang: lang), systemImage: "arrow.clockwise.circle.fill")
+                                    .font(.system(size: 20, weight: .bold))
+                                Text("\(LocalizedStrings.get("level", lang: lang)) \(progress.level) • \(LocalizedStrings.get("score", lang: lang)): \(progress.score)")
+                                    .font(.system(size: 14, weight: .medium))
+                                    .foregroundColor(.white.opacity(0.8))
+                            }
+                            .padding()
+                            .frame(maxWidth: .infinity)
+                            .background(Color.green.opacity(0.25))
+                            .foregroundColor(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(.green, lineWidth: 2))
+                        }
+                        .id("resume-game") // Stable ID for NavigationLink
                     }
 
                     NavigationLink {
@@ -464,6 +575,8 @@ struct MenuView: View {
                         }
                     }
 
+                    // BOUTON MODE TEST - Commenté pour la version de production
+                    /*
                     Button {
                         testMode.toggle()
                         Haptics.tapLight()
@@ -482,6 +595,7 @@ struct MenuView: View {
                         .overlay(RoundedRectangle(cornerRadius: 14)
                             .stroke(testMode ? .yellow.opacity(0.6) : .white.opacity(0.2), lineWidth: 1))
                     }
+                    */
 
                     Button {
                         crossMode.toggle()
@@ -526,8 +640,9 @@ struct MenuView: View {
                         Haptics.tapLight()
                     } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: "globe")
-                            Text("🌍 \(lang.displayName)")
+                            Text(lang.flag)
+                                .font(.system(size: 24))
+                            Text(lang.displayName)
                                 .fontWeight(.semibold)
                         }
                         .font(.system(size: 18))
@@ -593,7 +708,7 @@ struct LanguageSelectView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 20) {
-                Text("🌍 Language / Langue / Idioma")
+                Text("Langue / Language / Idioma")
                     .font(.system(size: 24, weight: .heavy))
                     .foregroundColor(.cyan)
 
@@ -607,6 +722,9 @@ struct LanguageSelectView: View {
                             HStack {
                                 Image(systemName: language == lang.rawValue ? "checkmark.circle.fill" : "circle")
                                     .foregroundColor(language == lang.rawValue ? .cyan : .white.opacity(0.5))
+
+                                Text(lang.flag)
+                                    .font(.system(size: 24))
 
                                 Text(lang.displayName)
                                     .font(.system(size: 18, weight: .semibold))

@@ -1,6 +1,6 @@
 //
 //  GridViews.swift
-//  NeonGridGame
+//  NeonGrid
 //
 //  Grid Components and Cell Views
 //

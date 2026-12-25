@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Xcode
+xcuserdata/
+DerivedData/
+build/
+*.xcuserstate
+
+# CocoaPods (run `pod install` after cloning)
+Pods/
+
+# Fastlane / builds
+*.ipa
+*.dSYM.zip
+
+# Claude Code local settings
+.claude/settings.local.json
+.claude/.cc-writes/

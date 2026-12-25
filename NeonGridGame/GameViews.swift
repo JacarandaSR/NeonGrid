@@ -1,6 +1,6 @@
 //
 //  GameViews.swift
-//  NeonGridGame
+//  NeonGrid
 //
 //  Game Views and Components
 //
